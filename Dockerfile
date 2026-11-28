@@ -13,9 +13,12 @@ ENV COMPOSER_ALLOW_SUPERUSER=1
 # The website: built from getcarrier/website, with the docs pulled from getcarrier/docs.
 FROM php AS website
 ARG WEBSITE_REF=main
-ADD https://api.github.com/repos/getcarrier/website/git/refs/heads/${WEBSITE_REF} /tmp/website-ref.json
-ADD https://api.github.com/repos/getcarrier/docs/git/refs/heads/main /tmp/docs-ref.json
-RUN git clone --depth 1 --branch "${WEBSITE_REF}" https://github.com/getcarrier/website /site
+# The commits being built (set by bin/deploy). A new commit changes the argument, which rebuilds
+# this stage instead of reusing a cached clone.
+ARG WEBSITE_SHA=unknown
+ARG DOCS_SHA=unknown
+RUN echo "website ${WEBSITE_SHA}, docs ${DOCS_SHA}" \
+    && git clone --depth 1 --branch "${WEBSITE_REF}" https://github.com/getcarrier/website /site
 WORKDIR /site
 COPY docker/website.env /site/.env
 RUN composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader \
@@ -28,15 +31,19 @@ RUN composer install --no-dev --no-interaction --prefer-dist --optimize-autoload
 FROM node:22-bookworm-slim AS editor
 ARG EDITOR_REF=main
 RUN apt-get update && apt-get install -y --no-install-recommends git ca-certificates && rm -rf /var/lib/apt/lists/*
-ADD https://api.github.com/repos/getcarrier/editor/git/refs/heads/${EDITOR_REF} /tmp/editor-ref.json
-RUN git clone --depth 1 --branch "${EDITOR_REF}" https://github.com/getcarrier/editor /editor
+ARG EDITOR_SHA=unknown
+RUN echo "editor ${EDITOR_SHA}" \
+    && git clone --depth 1 --branch "${EDITOR_REF}" https://github.com/getcarrier/editor /editor
 WORKDIR /editor
 RUN npm ci --no-audit --no-fund && npm run build
 
 # The demo board: a board made from the starter project, the way anyone would make one.
 FROM php AS board
 ARG CARRIER_VERSION=^0.2.1
-RUN composer create-project carrier/app /board "${CARRIER_VERSION}" --no-interaction --prefer-dist --no-scripts
+# The newest framework and starter project tags (set by bin/deploy), so a release rebuilds the board.
+ARG CARRIER_TAGS=unknown
+RUN echo "carrier ${CARRIER_TAGS}" \
+    && composer create-project carrier/app /board "${CARRIER_VERSION}" --no-interaction --prefer-dist --no-scripts
 WORKDIR /board
 COPY docker/board.env /board/.env
 RUN php carrier install board \

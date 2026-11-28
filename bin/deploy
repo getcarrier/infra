@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Deploys carrierbbs.com with the current commit of each source as a build argument, so Docker
+# rebuilds exactly the stages whose source changed. Used by the GitHub workflow and by hand.
+set -euo pipefail
+
+head_of() { git ls-remote "https://github.com/getcarrier/$1" "refs/heads/${2:-main}" | cut -f1; }
+latest_tag() { git ls-remote --tags --refs "https://github.com/getcarrier/$1" 'v*' | cut -f2 | sed 's#refs/tags/##' | sort -V | tail -1; }
+
+website=$(head_of website)
+docs=$(head_of docs)
+editor=$(head_of editor)
+carrier="framework $(latest_tag framework), app $(latest_tag app)"
+
+echo "website ${website:0:7}  docs ${docs:0:7}  editor ${editor:0:7}  ${carrier}"
+
+exec flyctl deploy --remote-only \
+    --build-arg "WEBSITE_SHA=${website}" \
+    --build-arg "DOCS_SHA=${docs}" \
+    --build-arg "EDITOR_SHA=${editor}" \
+    --build-arg "CARRIER_TAGS=${carrier}" \
+    "$@"

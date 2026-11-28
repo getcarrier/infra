@@ -23,7 +23,8 @@ kit added. Its database, SSH host keys and logs live on the `carrier_data` volum
 | `docker/nginx.conf` | the site, `/ws`, the editor host, `www` → apex |
 | `docker/entrypoint.sh` | migrates, creates the sysop, then runs nginx and the board |
 | `fly.toml` | the machine, the volume, HTTPS, and telnet/SSH with `proxy_proto` |
-| `.github/workflows/deploy.yml` | `flyctl deploy` on push, by hand, or on a `deploy` dispatch |
+| `bin/deploy` | `flyctl deploy` with each source's current commit as a build argument |
+| `.github/workflows/deploy.yml` | runs `bin/deploy` on push, nightly, by hand, or on a `deploy` dispatch |
 
 ## Secrets
 
@@ -36,8 +37,13 @@ kit added. Its database, SSH host keys and logs live on the `carrier_data` volum
 ## Deploy
 
 ```bash
-flyctl deploy
+bin/deploy
 ```
+
+`bin/deploy` looks up the current commit of getcarrier/website, docs and editor and the newest
+Carrier tags, and passes them to `flyctl deploy` as build arguments, so a change in any of them
+rebuilds that part of the image. The GitHub workflow runs it on every push here, nightly, by
+hand, and on a `deploy` repository dispatch.
 
 Every deploy rebuilds the site and the editor from the latest website, docs and editor and installs the newest
 `carrier/app` that matches `CARRIER_VERSION` in the Dockerfile. A deploy restarts the machine,
