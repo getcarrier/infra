@@ -1,0 +1,56 @@
+# carrierbbs.com
+
+The deployment for [carrierbbs.com](https://carrierbbs.com): one Fly.io machine that serves the
+website and runs the demo board.
+
+| Address | Goes to |
+|---|---|
+| `https://carrierbbs.com` | nginx: the static site built from [getcarrier/website](https://github.com/getcarrier/website) with the docs from [getcarrier/docs](https://github.com/getcarrier/docs) |
+| `wss://carrierbbs.com/ws` | nginx → the board's web listener (the browser demo) |
+| `telnet carrierbbs.com` (23, or 2323) | the board, through Fly's TCP proxy with a PROXY header |
+| `ssh new@carrierbbs.com` (22, or 2222) | the board, the same way |
+
+The board is made with `composer create-project carrier/app` from Packagist, with the `games`
+kit added. Its database, SSH host keys and logs live on the `carrier_data` volume at `/data`.
+
+## Files
+
+| File | What |
+|---|---|
+| `Dockerfile` | builds the website, creates the board, and puts both in one image with nginx |
+| `docker/website.env`, `docker/board.env` | the site's and the board's settings |
+| `docker/nginx.conf` | the site, `/ws`, `www` → apex |
+| `docker/entrypoint.sh` | migrates, creates the sysop, then runs nginx and the board |
+| `fly.toml` | the machine, the volume, HTTPS, and telnet/SSH with `proxy_proto` |
+| `.github/workflows/deploy.yml` | `flyctl deploy` on push, by hand, or on a `deploy` dispatch |
+
+## Secrets
+
+| Where | Name | What |
+|---|---|---|
+| Fly | `SYSOP_PASSWORD` | the board's sysop password; the account is created on first boot |
+| Fly | `SYSOP_HANDLE` | optional, default `Sysop` |
+| GitHub | `FLY_API_TOKEN` | a deploy token for the `carrierbbs` app |
+
+## Deploy
+
+```bash
+flyctl deploy
+```
+
+Every deploy rebuilds the site from the latest website and docs and installs the newest
+`carrier/app` that matches `CARRIER_VERSION` in the Dockerfile. A deploy restarts the machine,
+which disconnects callers.
+
+## Build and run locally
+
+```bash
+docker build -t carrierbbs .
+```
+
+```bash
+docker run --rm -p 8080:8080 -p 2323:2323 -p 2222:2222 -v carrier-data:/data -e SYSOP_PASSWORD=change-me carrierbbs
+```
+
+Telnet and SSH expect a PROXY header, as Fly sends one. To call in locally, send it first:
+`printf 'PROXY TCP4 127.0.0.1 127.0.0.1 1 2323\r\n' | cat - /dev/tty | nc localhost 2323`.

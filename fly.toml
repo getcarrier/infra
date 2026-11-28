@@ -1,0 +1,75 @@
+# carrierbbs.com on Fly.io: the website and the demo board in one machine.
+app = "carrierbbs"
+primary_region = "arn"
+kill_signal = "SIGTERM"
+kill_timeout = 30
+
+[build]
+  dockerfile = "Dockerfile"
+
+[mounts]
+  source = "carrier_data"
+  destination = "/data"
+  initial_size = "1gb"
+
+# HTTPS for the website and the browser demo (/ws). The board holds long calls, so the machine
+# never stops on its own.
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "off"
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [[http_service.checks]]
+    grace_period = "30s"
+    interval = "30s"
+    method = "GET"
+    path = "/healthz"
+    timeout = "5s"
+
+# Telnet: `telnet carrierbbs.com` (23) and the board's usual 2323.
+[[services]]
+  protocol = "tcp"
+  internal_port = 2323
+  auto_stop_machines = "off"
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [[services.ports]]
+    port = 23
+    handlers = ["proxy_proto"]
+
+  [[services.ports]]
+    port = 2323
+    handlers = ["proxy_proto"]
+
+  [services.concurrency]
+    type = "connections"
+    soft_limit = 150
+    hard_limit = 200
+
+# SSH: `ssh new@carrierbbs.com` (22) and the board's usual 2222.
+[[services]]
+  protocol = "tcp"
+  internal_port = 2222
+  auto_stop_machines = "off"
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [[services.ports]]
+    port = 22
+    handlers = ["proxy_proto"]
+
+  [[services.ports]]
+    port = 2222
+    handlers = ["proxy_proto"]
+
+  [services.concurrency]
+    type = "connections"
+    soft_limit = 150
+    hard_limit = 200
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"
