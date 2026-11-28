@@ -39,7 +39,7 @@ RUN npm ci --no-audit --no-fund && npm run build
 
 # The demo board: a board made from the starter project, the way anyone would make one.
 FROM php AS board
-ARG CARRIER_VERSION=^0.2.1
+ARG CARRIER_VERSION=^0.3
 # The newest framework and starter project tags (set by bin/deploy), so a release rebuilds the board.
 ARG CARRIER_TAGS=unknown
 RUN echo "carrier ${CARRIER_TAGS}" \

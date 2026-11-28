@@ -8,6 +8,7 @@ website and the art editor, and runs the demo board.
 | `https://carrierbbs.com` | nginx: the static site built from [getcarrier/website](https://github.com/getcarrier/website) with the docs from [getcarrier/docs](https://github.com/getcarrier/docs) |
 | `https://editor.carrierbbs.com` | nginx: the art editor, built from [getcarrier/editor](https://github.com/getcarrier/editor) |
 | `wss://carrierbbs.com/ws` | nginx → the board's web listener (the browser demo) |
+| `https://carrierbbs.com/files/` | nginx → the board's web listener (file area download and upload links) |
 | `telnet carrierbbs.com` (23, or 2323) | the board, through Fly's TCP proxy with a PROXY header |
 | `ssh new@carrierbbs.com` (22, or 2222) | the board, the same way |
 
@@ -20,7 +21,7 @@ kit added. Its database, SSH host keys and logs live on the `carrier_data` volum
 |---|---|
 | `Dockerfile` | builds the website and the editor, creates the board, and puts them in one image with nginx |
 | `docker/website.env`, `docker/board.env` | the site's and the board's settings |
-| `docker/nginx.conf` | the site, `/ws`, the editor host, `www` → apex |
+| `docker/nginx.conf` | the site, `/ws`, `/files/`, the editor host, `www` → apex |
 | `docker/entrypoint.sh` | migrates, creates the sysop, then runs nginx and the board |
 | `fly.toml` | the machine, the volume, HTTPS, and telnet/SSH with `proxy_proto` |
 | `bin/deploy` | `flyctl deploy` with each source's current commit as a build argument |
