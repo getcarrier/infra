@@ -1,11 +1,12 @@
 # carrierbbs.com
 
 The deployment for [carrierbbs.com](https://carrierbbs.com): one Fly.io machine that serves the
-website and runs the demo board.
+website and the art editor, and runs the demo board.
 
 | Address | Goes to |
 |---|---|
 | `https://carrierbbs.com` | nginx: the static site built from [getcarrier/website](https://github.com/getcarrier/website) with the docs from [getcarrier/docs](https://github.com/getcarrier/docs) |
+| `https://editor.carrierbbs.com` | nginx: the art editor, built from [getcarrier/editor](https://github.com/getcarrier/editor) |
 | `wss://carrierbbs.com/ws` | nginx → the board's web listener (the browser demo) |
 | `telnet carrierbbs.com` (23, or 2323) | the board, through Fly's TCP proxy with a PROXY header |
 | `ssh new@carrierbbs.com` (22, or 2222) | the board, the same way |
@@ -17,9 +18,9 @@ kit added. Its database, SSH host keys and logs live on the `carrier_data` volum
 
 | File | What |
 |---|---|
-| `Dockerfile` | builds the website, creates the board, and puts both in one image with nginx |
+| `Dockerfile` | builds the website and the editor, creates the board, and puts them in one image with nginx |
 | `docker/website.env`, `docker/board.env` | the site's and the board's settings |
-| `docker/nginx.conf` | the site, `/ws`, `www` → apex |
+| `docker/nginx.conf` | the site, `/ws`, the editor host, `www` → apex |
 | `docker/entrypoint.sh` | migrates, creates the sysop, then runs nginx and the board |
 | `fly.toml` | the machine, the volume, HTTPS, and telnet/SSH with `proxy_proto` |
 | `.github/workflows/deploy.yml` | `flyctl deploy` on push, by hand, or on a `deploy` dispatch |
@@ -38,7 +39,7 @@ kit added. Its database, SSH host keys and logs live on the `carrier_data` volum
 flyctl deploy
 ```
 
-Every deploy rebuilds the site from the latest website and docs and installs the newest
+Every deploy rebuilds the site and the editor from the latest website, docs and editor and installs the newest
 `carrier/app` that matches `CARRIER_VERSION` in the Dockerfile. A deploy restarts the machine,
 which disconnects callers.
 
