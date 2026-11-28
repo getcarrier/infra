@@ -33,6 +33,7 @@ kit added. Its database, SSH host keys and logs live on the `carrier_data` volum
 | Fly | `SYSOP_PASSWORD` | the board's sysop password; the account is created on first boot |
 | Fly | `SYSOP_HANDLE` | optional, default `Sysop` |
 | GitHub | `FLY_API_TOKEN` | a deploy token for the `carrierbbs` app |
+| GitHub, on getcarrier/carrier, website and editor | `DEPLOY_TOKEN` | a fine-grained token with Contents read and write on this repository only, for the `deploy` dispatch; expires 2027-11-29 |
 
 ## Deploy
 
@@ -44,6 +45,14 @@ bin/deploy
 Carrier tags, and passes them to `flyctl deploy` as build arguments, so a change in any of them
 rebuilds that part of the image. The GitHub workflow runs it on every push here, nightly, by
 hand, and on a `deploy` repository dispatch.
+
+These send the dispatch:
+
+| Source | When |
+|---|---|
+| getcarrier/website | every push to `main` |
+| getcarrier/editor | every push to `main` |
+| getcarrier/carrier | a `v*` tag, once Packagist lists it; a push to `main` that changes `docs/` |
 
 Every deploy rebuilds the site and the editor from the latest website, docs and editor and installs the newest
 `carrier/app` that matches `CARRIER_VERSION` in the Dockerfile. A deploy restarts the machine,
